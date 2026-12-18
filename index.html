@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>競馬馬券ゲーム（試作）</title>
+<style>
+  :root{
+    --paper:#f6f0dd; --paper2:#efe6cc; --ink:#221d14; --sub:#6b6046;
+    --red:#b3271e; --red-d:#8c1d16; --line:#c9bc96; --line-d:#8a7c55;
+    --sel:#fbe9c8; --gold:#a87b12; --green:#1e6b3a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:#ddd2b2; color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    font-size:15px; line-height:1.45;
+  }
+  .mincho{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;}
+  #app{max-width:560px;margin:0 auto;background:var(--paper);min-height:100dvh;
+    box-shadow:0 0 24px rgba(60,45,10,.35);position:relative;
+    background-image:repeating-linear-gradient(0deg,transparent,transparent 27px,rgba(160,140,90,.05) 28px);}
+  main{padding:12px 12px 24px;}
+  .titlebox{text-align:center;padding:26px 6px 8px;border-bottom:1px solid var(--line);}
+  .titlebox .kicker{font-size:12px;letter-spacing:.5em;color:var(--red);font-weight:900;}
+  .titlebox h1{margin:8px 0 4px;font-size:38px;font-weight:900;letter-spacing:.04em;line-height:1.25;}
+  .titlebox h1 .aka{color:var(--red);}
+  .titlebox .sub{font-size:13px;color:var(--sub);font-weight:700;}
+  .rules{margin:16px 2px;font-size:14px;}
+  .rules li{margin:7px 0;}
+  .bestline{text-align:center;font-weight:900;color:var(--gold);margin:10px 0 0;font-size:15px;}
+  .bigbtn{display:block;width:100%;min-height:56px;margin:18px 0 6px;border:none;border-radius:10px;
+    background:var(--red);color:#fff;font-size:19px;font-weight:900;letter-spacing:.08em;cursor:pointer;
+    box-shadow:0 3px 0 var(--red-d);font-family:inherit;}
+  .bigbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--red-d);}
+  .bigbtn:disabled{background:#b8ab8a;box-shadow:0 3px 0 #978a68;cursor:default;transform:none;}
+  main.raceview{padding-top:0;}
+  .surf-turf{color:var(--green);}
+  .surf-dirt{color:#8a5a1d;}
+  .papercaption{display:flex;justify-content:flex-end;gap:8px;font-size:11px;
+    font-weight:700;color:var(--sub);padding:6px 2px 0;}
+  .bandspacer{flex:0 0 36px;width:36px;}
+  .raceband{position:absolute;top:0;right:0;bottom:0;width:36px;z-index:6;
+    display:flex;flex-direction:column;text-align:center;background:#f1e7c6;
+    border-left:2px solid var(--ink);border-top:2px solid var(--ink);
+    border-bottom:2px solid var(--ink);box-shadow:-4px 0 8px rgba(60,45,10,.18);}
+  .rb-vert{writing-mode:vertical-rl;text-orientation:upright;white-space:nowrap;}
+  .rb-course{padding:7px 0 6px;border-bottom:1px solid var(--line-d);}
+  .rb-course .rb-vert{font-size:17px;font-weight:900;letter-spacing:.1em;line-height:1;}
+  .rb-surface{padding:6px 0;border-bottom:1px solid var(--line-d);
+    display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .rb-surface .surf-turf,.rb-surface .surf-dirt{font-size:15px;font-weight:900;
+    letter-spacing:.04em;line-height:1;}
+  .rb-dist{font-size:11px;font-weight:900;font-variant-numeric:tabular-nums;
+    letter-spacing:.02em;line-height:1;}
+  .rb-condition{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:9px 0 4px;min-height:0;}
+  .rb-condition .rb-vert{font-size:12px;font-weight:900;letter-spacing:.04em;line-height:1;}
+  .rb-meta{border-top:1px solid var(--line-d);padding:5px 0 4px;}
+  .rb-item{line-height:1.25;}
+  .rb-item + .rb-item{margin-top:4px;}
+  .rb-lbl{display:block;font-size:8.5px;font-weight:700;color:var(--sub);letter-spacing:.1em;}
+  .rb-item b{font-size:13px;font-weight:900;color:var(--red);}
+  .rb-field{border-top:1px solid var(--line-d);padding:5px 0 7px;line-height:1.25;}
+  .rb-field b{display:block;font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;}
+  .rb-field span{display:block;font-size:9.5px;font-weight:700;color:#453c28;}
+  .paperwrap{position:relative;margin:0 -12px;}
+  .paperscroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
+    scrollbar-width:thin;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);
+    background:#fdfaf0;}
+  .papertable{display:flex;width:max-content;}
+  .hcol{flex:0 0 36px;width:36px;padding:0;background:transparent;border:none;
+    border-right:1px solid var(--line-d);cursor:pointer;font:inherit;color:inherit;
+    text-align:center;display:flex;flex-direction:column;}
+  .hcol:last-child{border-right:none;}
+  .hcol:active{background:var(--paper2);}
+  .hcol.sel{background:var(--sel);box-shadow:inset 0 0 0 2px var(--red);}
+  .hcol .cell{border-bottom:1px solid var(--line);}
+  .frameband{font-size:12px;font-weight:900;line-height:1.45;
+    border-bottom:1px solid rgba(0,0,0,.45);}
+  .f1{background:#fff;color:#111;} .f2{background:#222;color:#fff;}
+  .f3{background:#d32f2f;color:#fff;} .f4{background:#2456c8;color:#fff;}
+  .f5{background:#f7c948;color:#111;} .f6{background:#1e8a4c;color:#fff;}
+  .f7{background:#f07d18;color:#fff;} .f8{background:#f2a7c3;color:#57162e;}
+  .numrow{font-size:12px;font-weight:900;line-height:1.45;padding:0;
+    font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line-d);}
+  .hcol.sel .numrow{color:var(--red-d);}
+  .namecell{height:146px;display:flex;align-items:flex-start;justify-content:center;
+    padding:6px 0 3px;border-bottom:1px solid var(--line-d);}
+  .namevert{writing-mode:vertical-rl;text-orientation:upright;font-size:13.5px;
+    font-weight:900;letter-spacing:.04em;line-height:1;white-space:nowrap;}
+  .hcol.sel .namevert{color:var(--red-d);}
+  .sexcell{font-size:9.5px;font-weight:700;line-height:1.35;padding:3px 0;
+    font-variant-numeric:tabular-nums;}
+  .jockeycell{height:56px;display:flex;align-items:flex-start;justify-content:center;
+    padding:4px 0 2px;}
+  .jockeyvert{writing-mode:vertical-rl;text-orientation:upright;font-size:10.5px;
+    font-weight:700;letter-spacing:.04em;line-height:1;white-space:nowrap;}
+  .popcell{padding:1px 0;font-variant-numeric:tabular-nums;}
+  .popcell b{font-size:12px;font-weight:900;}
+  .popcell b.pop1{color:var(--red);}
+  .popcell small{font-size:8.5px;color:var(--sub);font-weight:700;}
+  .oddslabel{font-size:8.5px;font-weight:900;color:var(--sub);letter-spacing:-.06em;white-space:nowrap;line-height:1.1;}
+  .wincell{padding:3px 0 0;line-height:1;}
+  .wincell .oddslabel{display:block;height:8.5px;line-height:8.5px;margin-bottom:3px;}
+  .wincell .odds{display:block;height:12px;font-size:12px;letter-spacing:-.04em;font-weight:900;color:var(--red);line-height:12px;
+    font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .wincell .odds.small{font-size:10px;letter-spacing:-.06em;}
+  .hwcell{font-size:9px;line-height:1.35;padding:3px 0;font-variant-numeric:tabular-nums;}
+  .hwcell b{font-size:10.5px;font-weight:900;}
+  .hwcell .chg{color:var(--sub);font-weight:700;}
+  .pastcell{padding:3px 0 5px;min-height:62px;}
+  .pastrow{display:block;font-size:10.5px;font-weight:900;line-height:1.45;
+    font-variant-numeric:tabular-nums;}
+  .pastrow.p1{color:var(--red);}
+  .pastrow.none{color:var(--sub);font-size:10px;padding-top:5px;}
+  .edgehint{position:absolute;top:0;bottom:0;width:36px;pointer-events:none;z-index:2;
+    display:flex;align-items:center;transition:opacity .2s;}
+  .edgehint.left{left:0;justify-content:flex-start;padding-left:3px;
+    background:linear-gradient(90deg,rgba(246,240,221,.95),rgba(246,240,221,0));}
+  .edgehint.right{right:36px;justify-content:flex-end;padding-right:3px;
+    background:linear-gradient(270deg,rgba(246,240,221,.95),rgba(246,240,221,0));}
+  .edgehint .arrow{width:22px;height:22px;border-radius:50%;background:var(--ink);
+    color:var(--paper);font-size:11px;display:flex;align-items:center;justify-content:center;}
+  .edgehint.off{opacity:0;}
+  .selmark{display:none;font-size:11px;font-weight:900;color:#fff;background:var(--red);
+    border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px;letter-spacing:.1em;}
+  #panel{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:560px;z-index:40;
+    background:#fdfaf0;border-top:3px double var(--ink);
+    padding:6px 10px calc(6px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    box-shadow:0 -6px 18px rgba(60,45,10,.25);}
+  .prow{display:flex;gap:5px;align-items:center;}
+  .prow + .prow{margin-top:5px;}
+  #pickrow{gap:8px;min-height:20px;}
+  #exprow{min-height:19px;margin-top:1px;}
+  #pickName{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;font-size:14px;font-weight:700;line-height:1.2;}
+  #pickName b{color:var(--red-d);}
+  #pickName.hint{color:var(--sub);font-size:12.5px;}
+  #pickExp{flex:0 0 auto;white-space:nowrap;color:var(--green);font-weight:900;
+    font-size:13px;font-variant-numeric:tabular-nums;line-height:1.2;}
+  #panelMoney{margin-left:auto;flex:0 0 auto;white-space:nowrap;font-size:15px;
+    font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2;}
+  #panelMoney .lbl{font-size:11px;color:var(--sub);font-weight:700;margin-right:2px;}
+  #panelMoney small{font-size:11px;font-weight:700;}
+  .seg{display:flex;border:1.5px solid var(--ink);border-radius:7px;overflow:hidden;flex:0 0 auto;}
+  .seg button{min-width:60px;min-height:38px;border:none;background:#fff;font:inherit;
+    font-size:14px;font-weight:900;cursor:pointer;color:var(--sub);padding:0 6px;}
+  .seg button.on{background:var(--red);color:#fff;}
+  .stepbtn{flex:1 1 0;min-width:0;min-height:38px;border:1.5px solid var(--line-d);
+    background:#fff;border-radius:7px;font:inherit;font-size:15px;font-weight:900;cursor:pointer;
+    font-variant-numeric:tabular-nums;padding:0 1px;color:var(--ink);}
+  .stepbtn:active{background:var(--paper2);}
+  .stepbtn:disabled{opacity:.3;cursor:default;}
+  #buyBtn{flex:1 1 auto;min-height:38px;border:none;border-radius:7px;background:var(--red);
+    color:#fff;font:inherit;font-size:16px;font-weight:900;letter-spacing:.12em;cursor:pointer;
+    box-shadow:0 2px 0 var(--red-d);padding:0;}
+  #buyBtn:active{transform:translateY(1px);box-shadow:0 1px 0 var(--red-d);}
+  #buyBtn:disabled{background:#b8ab8a;box-shadow:0 2px 0 #978a68;cursor:default;transform:none;}
+  .panelspace{height:156px;}
+  .resultbanner{text-align:center;padding:12px 6px;border:3px double var(--ink);margin-bottom:14px;background:#fdfaf0;}
+  .resultbanner .pay{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.5;}
+  .resultbanner .pay .plus{color:var(--red);}
+  .resultbanner .pay .minus{color:#2456c8;}
+  .reveal{font-size:16px;font-weight:700;text-align:center;margin:10px 4px;line-height:1.7;}
+  .reveal b{color:var(--red-d);}
+  table.top3{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;}
+  table.top3 th{font-size:11px;color:var(--sub);letter-spacing:.05em;white-space:nowrap;border-bottom:2px solid var(--ink);
+    padding:5px 4px;text-align:left;}
+  table.top3 td{border-bottom:1px solid var(--line);padding:8px 4px;font-size:14.5px;vertical-align:middle;}
+  table.top3 .fin{font-size:20px;font-weight:900;width:52px;}
+  table.top3 tr.mine td{background:var(--sel);}
+  .minibadge{display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:5px;
+    border:1.5px solid rgba(0,0,0,.45);font-weight:900;font-size:15px;vertical-align:-6px;margin-right:6px;}
+  .myhorse{margin:14px 2px;font-size:15px;font-weight:700;line-height:1.8;}
+  .myhorse b{color:var(--red-d);}
+  .finalmoney{text-align:center;padding:18px 6px 6px;}
+  .finalmoney .lbl{font-size:12px;letter-spacing:.4em;font-weight:900;color:var(--sub);}
+  .finalmoney .val{font-size:46px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25;}
+  .finalmoney .diff{font-size:16px;font-weight:900;}
+  .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);
+    border:1px solid var(--line);margin:16px 0;}
+  .statgrid .cell{background:#fdfaf0;padding:10px 12px;}
+  .statgrid .k{font-size:11px;font-weight:900;color:var(--sub);letter-spacing:.15em;}
+  .statgrid .v{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums;}
+  .chartbox{border:1px solid var(--line);background:#fdfaf0;padding:10px 8px 4px;margin:0 0 6px;}
+  .chartbox .ct{font-size:11px;font-weight:900;color:var(--sub);letter-spacing:.15em;padding-left:4px;}
+  footer{padding:14px 12px calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    font-size:10.5px;color:var(--sub);text-align:center;border-top:1px solid var(--line);}
+  .hidden{display:none !important;}
+  .loadmsg{text-align:center;font-weight:700;color:var(--sub);margin:22px 0 4px;}
+  @media (max-width:380px){
+    .seg button{min-width:54px;}
+    .stepbtn{font-size:14px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="main"></main>
+
+  <div id="panel" class="hidden">
+    <div class="prow" id="pickrow">
+      <span id="pickName" class="hint">馬をタップして選んでね</span>
+      <span id="panelMoney"><span class="lbl">所持金</span><span id="moneyVal">10,000</span><small>円</small></span>
+    </div>
+    <div class="prow" id="exprow">
+      <span id="pickExp">単勝：1,000円 → —</span>
+    </div>
+    <div class="prow" role="group" aria-label="購入金額の調整">
+      <button class="stepbtn" data-delta="-10000" aria-label="購入金額を一万円減らす">−万</button>
+      <button class="stepbtn" data-delta="-1000" aria-label="購入金額を千円減らす">−千</button>
+      <button class="stepbtn" data-delta="-100" aria-label="購入金額を百円減らす">−百</button>
+      <button class="stepbtn" data-delta="100" aria-label="購入金額を百円増やす">＋百</button>
+      <button class="stepbtn" data-delta="1000" aria-label="購入金額を千円増やす">＋千</button>
+      <button class="stepbtn" data-delta="10000" aria-label="購入金額を一万円増やす">＋万</button>
+    </div>
+    <div class="prow">
+      <div class="seg" role="group" aria-label="券種">
+        <button id="segWin" class="on">単勝</button>
+        <button id="segPlace">複勝</button>
+      </div>
+      <button id="buyBtn" disabled>買う</button>
+    </div>
+  </div>
+
+  <footer>データ: Kaggle JRA Horse Racing Dataset (takamotoki) CC BY 4.0<br>
+  実在したJRAレースの結果・払戻を使っています。ゲーム内マネーのみで、実際のお金は動きません。</footer>
+</div>
+
+<script>
+"use strict";
+
+
+var RACES = [];
+var DATA_BASE = (location.hostname.endsWith("github.io") || location.hostname === "localhost" ||
+                 location.hostname === "127.0.0.1" || location.protocol === "file:")
+  ? "data/"
+  : "https://y2751ejdnskeuxb-cloud.github.io/keiba-baken-game/data/";
+function loadPack(){
+  return fetch(DATA_BASE + "index.json", {cache:"no-cache"})
+    .then(function(res){ if(!res.ok) throw new Error("index " + res.status); return res.json(); })
+    .then(function(index){
+      var pack = index.packs[Math.floor(Math.random() * index.packs.length)];
+      return fetch(DATA_BASE + pack.file)
+        .then(function(res){ if(!res.ok) throw new Error("pack " + res.status); return res.json(); });
+    })
+    .then(function(data){
+      if(!data.races || data.races.length < 10) throw new Error("data");
+      RACES = shuffle(data.races).slice(0, 10);
+    });
+}
+function showLoading(){
+  $("main").classList.remove("raceview");
+  $("panel").classList.add("hidden");
+  $("main").innerHTML =
+    '<div class="titlebox"><div class="kicker">実在レースで勝負</div>' +
+    '<h1 class="mincho">競馬<span class="aka">馬券</span>ゲーム</h1>' +
+    '<div class="sub">新聞を刷っています…</div></div>' +
+    '<p class="loadmsg">レースデータを読み込み中だよ📰</p>';
+  window.scrollTo(0,0);
+}
+function showLoadError(){
+  $("main").innerHTML =
+    '<div class="titlebox"><div class="kicker">実在レースで勝負</div>' +
+    '<h1 class="mincho">競馬<span class="aka">馬券</span>ゲーム</h1>' +
+    '<div class="sub">データが読み込めなかったよ</div></div>' +
+    '<p class="loadmsg">通信環境を確認して、もう一度試してね。</p>' +
+    '<button class="bigbtn" id="retryBtn">もう一度読み込む</button>' +
+    '<button class="bigbtn" id="backBtn" style="background:var(--ink);box-shadow:0 3px 0 #000">タイトルへ戻る</button>';
+  $("retryBtn").addEventListener("click", function(){ sTap(); startGame(); });
+  $("backBtn").addEventListener("click", function(){ sTap(); showTitle(); });
+  window.scrollTo(0,0);
+}
+function startGame(){
+  showLoading();
+  loadPack().then(function(){ newGame(); }).catch(function(){ showLoadError(); });
+}
+
+var START_MONEY = 10000;
+var state = null;
+var bestMoney = 0;
+
+function yen(n){ return Math.round(n).toLocaleString("ja-JP"); }
+function $(id){ return document.getElementById(id); }
+
+var AC = null;
+function audio(){
+  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC = null; } }
+  if(AC && AC.state === "suspended") AC.resume();
+  return AC;
+}
+function tone(freq, t0, dur, vol, type){
+  var ac = audio(); if(!ac) return;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || "triangle"; o.frequency.value = freq;
+  var s = ac.currentTime + t0;
+  g.gain.setValueAtTime(0, s);
+  g.gain.linearRampToValueAtTime(vol, s + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(s); o.stop(s + dur + 0.05);
+}
+function sTap(){ tone(880, 0, 0.09, 0.10); }
+function sBuy(){ tone(660,0,0.12,0.12); tone(990,0.09,0.16,0.12); }
+function sFanfare(){ [523,659,784,1047,1319].forEach(function(f,i){ tone(f, i*0.11, 0.34, 0.16, "square"); }); }
+function sLose(){ tone(392,0,0.22,0.10); tone(311,0.18,0.34,0.10); }
+
+function shuffle(a){
+  a = a.slice();
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; }
+  return a;
+}
+function newGame(){
+  state = {
+    order: RACES.slice(), idx: 0, money: START_MONEY,
+    history: [START_MONEY], bets: 0, hits: 0, wagered: 0, returned: 0,
+    peak: START_MONEY, pick: null, betType: "win", amount: 1000
+  };
+  if(START_MONEY > bestMoney) bestMoney = START_MONEY;
+  showRace();
+}
+function curRace(){ return state.order[state.idx]; }
+
+function updateMoney(){
+  $("moneyVal").textContent = yen(state ? state.money : START_MONEY);
+}
+
+function showTitle(){
+  state = null; updateMoney();
+  $("main").classList.remove("raceview");
+  $("panel").classList.add("hidden");
+  var best = bestMoney > 0
+    ? '<p class="bestline">🏆 最高所持金記録 ' + yen(bestMoney) + '円</p>' : "";
+  $("main").innerHTML =
+    '<div class="titlebox">' +
+      '<div class="kicker">実在レースで勝負</div>' +
+      '<h1 class="mincho">競馬<span class="aka">馬券</span>ゲーム</h1>' +
+      '<div class="sub">過去のJRAレース3,200件（2005〜2020年）からランダム出題</div>' +
+    '</div>' +
+    '<ul class="rules">' +
+      '<li>所持金 <b>10,000円</b>（ゲーム内マネー）でスタート。</li>' +
+      '<li>競馬新聞みたいな出馬表を見て、<b>1頭</b>を選んで<b>単勝</b>か<b>複勝</b>を買うだけ。</li>' +
+      '<li>レースは実在した過去のJRAレース。着順も払戻も本物そのまま。日付とレース名は結果発表まで秘密。</li>' +
+      '<li>複勝の払戻見込みは購入パネルに<b>目安の幅</b>で表示。的中したら実際の払戻で精算するよ。</li>' +
+      '<li>全10レース終了、または所持金100円未満でゲーム終了。どこまで増やせるかな？</li>' +
+    '</ul>' + best +
+    '<button class="bigbtn" id="startBtn">新聞を開いて勝負開始！</button>';
+  $("startBtn").addEventListener("click", function(){ sBuy(); startGame(); });
+  window.scrollTo(0,0);
+}
+
+function pastCells(h){
+  if(!h.pastFinishes || !h.pastFinishes.length)
+    return '<span class="pastrow none">初出走</span>';
+  return h.pastFinishes.map(function(f){
+    return '<span class="pastrow' + (f===1 ? ' p1' : '') + '">' + f + '着</span>';
+  }).join("");
+}
+function wcStr(h){
+  if(h.weightChange === null || h.weightChange === undefined) return "";
+  var c = h.weightChange;
+  return "(" + (c > 0 ? "+" + c : c) + ")";
+}
+function showRace(){
+  var r = curRace();
+  state.pick = null;
+  state.amount = clampAmount(state.amount);
+  updateMoney();
+  var surfCls = r.surface === "芝" ? "surf-turf" : "surf-dirt";
+  var html =
+    '<div class="paperwrap">' +
+      '<div class="paperscroll" id="paperScroll"><div class="papertable">';
+  r.horses.slice().sort(function(a,b){ return b.number-a.number; }).forEach(function(h){
+    var winStr = h.winOdds.toFixed(1);
+    html +=
+    '<button class="hcol" data-num="' + h.number + '" aria-label="' + h.number + '番 ' + h.name +
+      '、' + h.popularity + '番人気、単勝' + h.winOdds.toFixed(1) + '倍">' +
+      '<span class="frameband f' + h.frame + '">' + h.frame + '枠</span>' +
+      '<span class="numrow">' + h.number + '</span>' +
+      '<span class="namecell"><span class="namevert">' + h.name + '</span></span>' +
+      '<span class="cell sexcell">' + h.sexAge + '<br>' + h.weight.toFixed(1) + '</span>' +
+      '<span class="cell jockeycell"><span class="jockeyvert">' + h.jockey + '</span></span>' +
+      '<span class="cell popcell"><b' + (h.popularity===1 ? ' class="pop1"' : '') + '>' +
+        h.popularity + '</b><small>人気</small></span>' +
+      '<span class="cell wincell"><span class="oddslabel">単勝</span>' +
+        '<span class="odds' + (h.winOdds >= 100 ? ' small' : '') + '">' + winStr + '</span></span>' +
+      '<span class="cell hwcell"><b>' + h.horseWeight + '</b><br>' +
+        '<span class="chg">' + (wcStr(h) || "&nbsp;") + '</span></span>' +
+      '<span class="pastcell"><span class="oddslabel">近走</span>' + pastCells(h) + '</span>' +
+    '</button>';
+  });
+  html += '<div class="bandspacer" aria-hidden="true"></div></div></div>' +
+      '<aside class="raceband" aria-label="レース概要">' +
+        '<div class="rb-course mincho"><span class="rb-vert">' + r.course + '</span></div>' +
+        '<div class="rb-surface"><span class="rb-vert ' + surfCls + '">' + r.surface + '</span>' +
+          '<span class="rb-vert rb-dist">' + r.distance + 'm</span></div>' +
+        '<div class="rb-condition"><span class="rb-vert">' + r.condition + '</span></div>' +
+        '<div class="rb-meta">' +
+          '<div class="rb-item"><span class="rb-lbl">天候</span><b>' + r.weather + '</b></div>' +
+          '<div class="rb-item"><span class="rb-lbl">馬場</span><b>' + r.track + '</b></div>' +
+        '</div>' +
+        '<div class="rb-field"><b>' + r.field + '</b><span>頭立て</span></div>' +
+      '</aside>' +
+      '<div class="edgehint left" id="hintL"><span class="arrow">◀</span></div>' +
+      '<div class="edgehint right off" id="hintR"><span class="arrow">▶</span></div>' +
+    '</div>' +
+    '<div class="papercaption"><span>◀ 横スクロールで全頭（右端が1番）</span></div>' +
+    '<div class="panelspace"></div>';
+  $("main").classList.add("raceview");
+  $("main").innerHTML = html;
+  $("panel").classList.remove("hidden");
+  var sc = $("paperScroll");
+  function updHints(){
+    var max = sc.scrollWidth - sc.clientWidth;
+    $("hintL").classList.toggle("off", sc.scrollLeft <= 4);
+    $("hintR").classList.toggle("off", sc.scrollLeft >= max - 4);
+  }
+  sc.addEventListener("scroll", updHints, {passive:true});
+  sc.scrollLeft = sc.scrollWidth;
+  updHints();
+  requestAnimationFrame(function(){ sc.scrollLeft = sc.scrollWidth; updHints(); });
+  Array.prototype.forEach.call(document.querySelectorAll(".hcol"), function(el){
+    el.addEventListener("click", function(){
+      state.pick = parseInt(el.getAttribute("data-num"), 10);
+      Array.prototype.forEach.call(document.querySelectorAll(".hcol"), function(e2){
+        e2.classList.toggle("sel", e2 === el);
+      });
+      var er = el.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+      if(er.left < sr.left) sc.scrollBy({left: er.left - sr.left - 8, behavior:"smooth"});
+      else if(er.right > sr.right - 36) sc.scrollBy({left: er.right - (sr.right - 36) + 8, behavior:"smooth"});
+      sTap(); refreshPanel();
+    });
+  });
+  refreshPanel();
+  window.scrollTo(0,0);
+}
+
+function amountCap(){ return Math.floor(state.money/100)*100; }
+function clampAmount(v){
+  var cap = amountCap();
+  if(cap < 100) return cap;
+  return Math.max(100, Math.min(cap, v));
+}
+function pickedHorse(){
+  if(state.pick === null) return null;
+  var hs = curRace().horses;
+  for(var i=0;i<hs.length;i++) if(hs[i].number === state.pick) return hs[i];
+  return null;
+}
+function refreshPanel(){
+  $("segWin").classList.toggle("on", state.betType === "win");
+  $("segPlace").classList.toggle("on", state.betType === "place");
+  state.amount = clampAmount(state.amount);
+  Array.prototype.forEach.call(document.querySelectorAll(".stepbtn"), function(b){
+    var d = parseInt(b.getAttribute("data-delta"), 10);
+    b.disabled = d < 0 ? state.amount <= 100 : state.amount >= amountCap();
+  });
+  var h = pickedHorse(), buy = $("buyBtn");
+  var typeLbl = state.betType === "win" ? "単勝" : "複勝";
+  var exp;
+  if(!h){
+    exp = "—";
+  }else if(state.betType === "win"){
+    exp = "約" + yen(state.amount * h.winOdds) + "円";
+  }else{
+    exp = "約" + yen(state.amount * h.estPlaceOdds[0]) + "〜" +
+          yen(state.amount * h.estPlaceOdds[1]) + "円";
+  }
+  var nameEl = $("pickName");
+  nameEl.classList.toggle("hint", !h);
+  nameEl.innerHTML = h ? "<b>" + h.number + "番 " + h.name + "</b>"
+                       : "馬をタップして選んでね";
+  $("pickExp").textContent = typeLbl + "：" + yen(state.amount) + "円 → " + exp;
+  updateMoney();
+  buy.disabled = !h || state.amount <= 0 || state.amount > state.money;
+}
+Array.prototype.forEach.call(document.querySelectorAll(".stepbtn"), function(b){
+  b.addEventListener("click", function(){
+    if(!state) return;
+    var next = clampAmount(state.amount + parseInt(b.getAttribute("data-delta"), 10));
+    if(next !== state.amount){ state.amount = next; sTap(); }
+    refreshPanel();
+  });
+});
+$("segWin").addEventListener("click", function(){ if(state){ state.betType="win"; sTap(); refreshPanel(); } });
+$("segPlace").addEventListener("click", function(){ if(state){ state.betType="place"; sTap(); refreshPanel(); } });
+$("buyBtn").addEventListener("click", function(){
+  if(!state || !pickedHorse()) return;
+  sBuy(); settle();
+});
+
+function settle(){
+  var r = curRace(), h = pickedHorse(), amt = state.amount;
+  var hit, payout;
+  if(state.betType === "win"){
+    hit = h.finish === 1;
+    payout = hit ? amt * r.winPayout / 100 : 0;
+  }else{
+    hit = h.finish !== null && h.finish <= 3;
+    payout = hit ? amt * h.placePayout / 100 : 0;
+  }
+  payout = Math.round(payout);
+  state.money = state.money - amt + payout;
+  state.bets++; if(hit) state.hits++;
+  state.wagered += amt; state.returned += payout;
+  state.history.push(state.money);
+  if(state.money > state.peak) state.peak = state.money;
+  if(state.money > bestMoney) bestMoney = state.money;
+  updateMoney();
+  $("panel").classList.add("hidden");
+  if(hit) sFanfare(); else sLose();
+
+  var top3 = r.horses.filter(function(x){ return x.finish && x.finish <= 3; })
+                     .sort(function(a,b){ return a.finish-b.finish; });
+  var rows = top3.map(function(x){
+    var mine = x.number === h.number;
+    return '<tr' + (mine ? ' class="mine"' : "") + '>' +
+      '<td class="fin">' + x.finish + '着</td>' +
+      '<td><span class="minibadge f' + x.frame + '">' + x.number + '</span><b>' + x.name + '</b>' +
+        (mine ? ' <span class="selmark" style="display:inline-block">あなたの馬</span>' : "") + '</td>' +
+      '<td>' + x.popularity + '番人気<br>単 ' + x.winOdds.toFixed(1) + '</td>' +
+      '<td>複勝<br><b>' + yen(x.placePayout) + '円</b></td></tr>';
+  }).join("");
+
+  var d = r.date.split("-");
+  var dateStr = d[0] + "年" + parseInt(d[1],10) + "月" + parseInt(d[2],10) + "日";
+  var diff = payout - amt;
+  var diffStr = diff > 0 ? '<span class="plus">+' + yen(diff) + '円</span>'
+              : diff < 0 ? '<span class="minus">' + yen(diff) + '円</span>' : "±0円";
+  var last = state.idx >= RACES.length - 1 || state.money < 100;
+
+  $("main").classList.remove("raceview");
+  $("main").innerHTML =
+    '<div class="resultbanner">' +
+      '<div class="pay">払戻 ' + yen(payout) + '円（' + diffStr + '）</div>' +
+      '<div class="pay">所持金 ' + yen(state.money) + '円</div>' +
+    '</div>' +
+    '<p class="reveal mincho"><b>' + dateStr + '　' + r.raceName.trim() + '</b></p>' +
+    '<table class="top3"><tr><th>着順</th><th>馬名</th><th>人気・単勝</th><th>複勝払戻</th></tr>' +
+      rows + '</table>' +
+    '<p class="myhorse">あなたの馬券：<b>' + h.number + '番 ' + h.name + '</b> の' +
+      (state.betType === "win" ? "単勝" : "複勝") + ' ' + yen(amt) + '円<br>' +
+      '結果は <b>' + (h.finish ? h.finish + '着' : '着外') + '</b>（' + h.popularity + '番人気・単勝' +
+      h.winOdds.toFixed(1) + '倍）でした。</p>' +
+    '<button class="bigbtn" id="nextBtn">' + (last ? "最終結果を見る" : "次のレースへ ▶") + '</button>';
+  $("nextBtn").addEventListener("click", function(){
+    sTap();
+    if(last){ showFinal(); }
+    else { state.idx++; showRace(); }
+  });
+  window.scrollTo(0,0);
+}
+
+function chartSVG(){
+  var hist = state.history, W = 520, H = 150, padL = 8, padR = 8, padT = 14, padB = 20;
+  var max = Math.max.apply(null, hist.concat([START_MONEY]));
+  var min = Math.min.apply(null, hist.concat([0]));
+  if(max === min) max = min + 1000;
+  function X(i){ return padL + (W-padL-padR) * (hist.length===1 ? 0 : i/(hist.length-1)); }
+  function Y(v){ return padT + (H-padT-padB) * (1 - (v-min)/(max-min)); }
+  var pts = hist.map(function(v,i){ return X(i).toFixed(1)+","+Y(v).toFixed(1); }).join(" ");
+  var dots = hist.map(function(v,i){
+    return '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3.2" fill="#b3271e"/>';
+  }).join("");
+  var base = (min <= START_MONEY && START_MONEY <= max)
+    ? '<line x1="'+padL+'" x2="'+(W-padR)+'" y1="'+Y(START_MONEY).toFixed(1)+'" y2="'+Y(START_MONEY).toFixed(1)+
+      '" stroke="#8a7c55" stroke-dasharray="4 3"/>' +
+      '<text x="'+(W-padR)+'" y="'+(Y(START_MONEY)-4).toFixed(1)+'" font-size="10" fill="#6b6046" text-anchor="end">スタート 10,000円</text>'
+    : "";
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="所持金の推移グラフ">' +
+    base +
+    '<polyline points="'+pts+'" fill="none" stroke="#b3271e" stroke-width="2.5" stroke-linejoin="round"/>' +
+    dots +
+    '<text x="'+padL+'" y="'+(H-5)+'" font-size="10" fill="#6b6046">開始</text>' +
+    '<text x="'+(W-padR)+'" y="'+(H-5)+'" font-size="10" fill="#6b6046" text-anchor="end">'+
+      state.bets+'レース終了</text></svg>';
+}
+function showFinal(){
+  updateMoney();
+  $("panel").classList.add("hidden");
+  var diff = state.money - START_MONEY;
+  var hitRate = state.bets ? Math.round(state.hits/state.bets*100) : 0;
+  var recov = state.wagered ? Math.round(state.returned/state.wagered*100) : 0;
+  var comment = state.money >= 30000 ? "大勝ち！天才馬券師あらわる🏆"
+    : state.money > START_MONEY ? "プラス収支！なかなかの腕前✨"
+    : state.money >= 5000 ? "惜しい…次は取り返そう！"
+    : state.money >= 100 ? "かなり溶けちゃったね…リベンジしよ！"
+    : "資金ショートで終了…競馬は難しい！";
+  $("main").innerHTML =
+    '<div class="finalmoney"><div class="lbl">最終結果</div>' +
+      '<div class="val">' + yen(state.money) + '<small style="font-size:20px">円</small></div>' +
+      '<div class="diff" style="color:' + (diff>=0 ? "var(--red)" : "#2456c8") + '">' +
+        (diff>=0 ? "+" : "") + yen(diff) + '円</div>' +
+      '<p style="font-weight:900;margin:8px 0 0">' + comment + '</p></div>' +
+    '<div class="statgrid">' +
+      '<div class="cell"><div class="k">最高所持金（今回）</div><div class="v">' + yen(state.peak) + '円</div></div>' +
+      '<div class="cell"><div class="k">最高所持金記録</div><div class="v">' + yen(bestMoney) + '円</div></div>' +
+      '<div class="cell"><div class="k">的中率</div><div class="v">' + state.hits + '/' + state.bets + '（' + hitRate + '%）</div></div>' +
+      '<div class="cell"><div class="k">回収率</div><div class="v">' + recov + '%</div></div>' +
+    '</div>' +
+    '<div class="chartbox"><div class="ct">所持金の推移</div>' + chartSVG() + '</div>' +
+    '<button class="bigbtn" id="againBtn">もう一度遊ぶ</button>' +
+    '<button class="bigbtn" id="titleBtn" style="background:var(--ink);box-shadow:0 3px 0 #000">タイトルへ戻る</button>';
+  $("againBtn").addEventListener("click", function(){ sBuy(); startGame(); });
+  $("titleBtn").addEventListener("click", function(){ sTap(); showTitle(); });
+  window.scrollTo(0,0);
+}
+
+showTitle();
+</script>
+</body>
+</html>
