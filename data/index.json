@@ -1,0 +1,153 @@
+{
+ "version": 1,
+ "source": "Kaggle JRA Horse Racing Dataset (takamotoki), CC BY 4.0, originally scraped from netkeiba.com",
+ "years": [
+  2005,
+  2006,
+  2007,
+  2008,
+  2009,
+  2010,
+  2011,
+  2012,
+  2013,
+  2014,
+  2015,
+  2016,
+  2017,
+  2018,
+  2019,
+  2020
+ ],
+ "totalRaces": 3200,
+ "packs": [
+  {
+   "file": "pack-01.json",
+   "races": 100
+  },
+  {
+   "file": "pack-02.json",
+   "races": 100
+  },
+  {
+   "file": "pack-03.json",
+   "races": 100
+  },
+  {
+   "file": "pack-04.json",
+   "races": 100
+  },
+  {
+   "file": "pack-05.json",
+   "races": 100
+  },
+  {
+   "file": "pack-06.json",
+   "races": 100
+  },
+  {
+   "file": "pack-07.json",
+   "races": 100
+  },
+  {
+   "file": "pack-08.json",
+   "races": 100
+  },
+  {
+   "file": "pack-09.json",
+   "races": 100
+  },
+  {
+   "file": "pack-10.json",
+   "races": 100
+  },
+  {
+   "file": "pack-11.json",
+   "races": 100
+  },
+  {
+   "file": "pack-12.json",
+   "races": 100
+  },
+  {
+   "file": "pack-13.json",
+   "races": 100
+  },
+  {
+   "file": "pack-14.json",
+   "races": 100
+  },
+  {
+   "file": "pack-15.json",
+   "races": 100
+  },
+  {
+   "file": "pack-16.json",
+   "races": 100
+  },
+  {
+   "file": "pack-17.json",
+   "races": 100
+  },
+  {
+   "file": "pack-18.json",
+   "races": 100
+  },
+  {
+   "file": "pack-19.json",
+   "races": 100
+  },
+  {
+   "file": "pack-20.json",
+   "races": 100
+  },
+  {
+   "file": "pack-21.json",
+   "races": 100
+  },
+  {
+   "file": "pack-22.json",
+   "races": 100
+  },
+  {
+   "file": "pack-23.json",
+   "races": 100
+  },
+  {
+   "file": "pack-24.json",
+   "races": 100
+  },
+  {
+   "file": "pack-25.json",
+   "races": 100
+  },
+  {
+   "file": "pack-26.json",
+   "races": 100
+  },
+  {
+   "file": "pack-27.json",
+   "races": 100
+  },
+  {
+   "file": "pack-28.json",
+   "races": 100
+  },
+  {
+   "file": "pack-29.json",
+   "races": 100
+  },
+  {
+   "file": "pack-30.json",
+   "races": 100
+  },
+  {
+   "file": "pack-31.json",
+   "races": 100
+  },
+  {
+   "file": "pack-32.json",
+   "races": 100
+  }
+ ]
+}
